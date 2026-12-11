@@ -12,7 +12,7 @@
 </head>
 <body>
 <canvas id="view" aria-label="Building D_Revised 3D walkthrough"></canvas>
-<section class="panel"><h1>Building D_Revised walkthrough</h1><div id="status" class="status">Loading building-d-revised.glb…</div><div class="hint">Desktop: click the view, walk with W A S D or arrow keys, hold Shift to run, look with the mouse, press Esc to release. Mobile: use the left pad to walk and the right pad to look. The camera follows the worker.</div><button id="reset" type="button">Reset view</button></section>
+<section class="panel"><h1>Building D_Revised walkthrough</h1><div id="status" class="status">Loading building-d-revised.glb…</div><div class="hint">Desktop: click the view, walk with W A S D or arrow keys, hold Shift to run, press Q to climb and E to descend stairs, look with the mouse, press Esc to release. Mobile: use the left pad to walk and the right pad to look. The camera follows the worker.</div><button id="reset" type="button">Reset view</button></section>
 <pre id="selection"><button id="selectionClose" type="button" aria-label="Close component information">Close</button><span id="selectionText"></span></pre>
 <div class="touch-ui" aria-label="Touch controls"><div class="pad" id="movePad" aria-label="Movement pad"><i class="nub"></i><span>Walk</span></div><div class="pad" id="lookPad" aria-label="Look pad"><i class="nub"></i><span>Look</span></div></div>
 <div class="mobile-note">W A S D · Mouse look · Esc releases mouse</div>
@@ -21,13 +21,13 @@
  const canvas=document.getElementById('view'),status=document.getElementById('status'),selection=document.getElementById('selection'),selectionText=document.getElementById('selectionText');
  const engine=new BABYLON.Engine(canvas,true,{stencil:true,adaptToDeviceRatio:true});
  const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.055,.075,.095,1);scene.collisionsEnabled=true;scene.gravity=new BABYLON.Vector3(0,-.25,0);
- const camera=new BABYLON.UniversalCamera('walk-camera',new BABYLON.Vector3(0,1.65,0),scene);camera.speed=0;camera.checkCollisions=false;scene.activeCamera=camera;let playerYaw=.75,playerPitch=-.16,playerCollider=null,playerVelocityY=0,activeLocomotion=null,cameraArmLength=1;const pressedKeys=new Set();
+ const camera=new BABYLON.UniversalCamera('walk-camera',new BABYLON.Vector3(0,1.65,0),scene);camera.speed=0;camera.checkCollisions=false;scene.activeCamera=camera;let playerYaw=.75,cameraYaw=.75,playerPitch=-.16,playerCollider=null,playerVelocityY=0,activeLocomotion=null,cameraArmLength=1;const pressedKeys=new Set();
  const hemi=new BABYLON.HemisphericLight('ambient',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.15;
  const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.4),scene);sun.position=new BABYLON.Vector3(25,40,-25);sun.intensity=1.1;
  const ground=BABYLON.MeshBuilder.CreateGround('walk-ground',{width:1000,height:1000},scene);ground.isVisible=false;ground.checkCollisions=true;
   let bounds=null,stairs=[],buildingMeshes=[],stairStart=null,stairEnd=null,stairSpawn=null;const stepRise=.42,stepDrop=.48;
  function scanStairs(){if(!stairs.length)return;let lo=new BABYLON.Vector3(Infinity,Infinity,Infinity),hi=new BABYLON.Vector3(-Infinity,-Infinity,-Infinity);for(const m of stairs){m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;lo.minimizeInPlace(b.minimumWorld);hi.maximizeInPlace(b.maximumWorld);}const points=[];for(let xi=1;xi<=5;xi++){const x=lo.x+(hi.x-lo.x)*xi/6;for(let zi=1;zi<40;zi++){const z=lo.z+(hi.z-lo.z)*zi/40;const ray=new BABYLON.Ray(new BABYLON.Vector3(x,hi.y+1,z),new BABYLON.Vector3(0,-1,0),hi.y-lo.y+2);const hit=scene.pickWithRay(ray,m=>stairs.includes(m),false);if(hit?.hit&&hit.pickedPoint)points.push(hit.pickedPoint.clone());}}if(points.length){const minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));const low=points.filter(p=>p.y<minY+.22),high=points.filter(p=>p.y>maxY-.22);const average=list=>list.reduce((sum,p)=>sum.add(p),BABYLON.Vector3.Zero()).scale(1/list.length);stairStart=low.length?average(low):points.find(p=>p.y===minY);stairEnd=high.length?average(high):points.find(p=>p.y===maxY);const midY=(minY+maxY)/2,mid=points.filter(p=>Math.abs(p.y-midY)<.22);stairSpawn=mid.length?average(mid):points.reduce((best,p)=>Math.abs(p.y-midY)<Math.abs(best.y-midY)?p:best,points[0]);}}
- function reset(){if(!bounds)return;const {min,max}=bounds,center=min.add(max).scale(.5),depth=max.z-min.z;if(playerCollider&&workerRoot){const spawn=(stairSpawn||stairStart);const p=spawn?new BABYLON.Vector3(spawn.x,min.y,spawn.z):new BABYLON.Vector3(center.x,min.y,center.z-depth*.12);playerCollider.position.copyFrom(p);playerVelocityY=0;workerRoot.position.copyFrom(p);playerYaw=.75;playerPitch=-.16;cameraArmLength=1;workerRoot.rotation.y=playerYaw;camera.position.set(p.x,p.y+2.2,p.z-4.5);camera.setTarget(new BABYLON.Vector3(p.x,p.y+1.25,p.z));}else{camera.position.set(center.x,min.y+2.2,center.z-depth*.12-4.5);camera.setTarget(new BABYLON.Vector3(center.x,min.y+1.25,center.z));}}
+ function reset(){if(!bounds)return;const {min,max}=bounds,center=min.add(max).scale(.5),depth=max.z-min.z;if(playerCollider&&workerRoot){const spawn=(stairSpawn||stairStart);const p=spawn?new BABYLON.Vector3(spawn.x,min.y,spawn.z):new BABYLON.Vector3(center.x,min.y,center.z-depth*.12);playerCollider.position.copyFrom(p);playerVelocityY=0;workerRoot.position.copyFrom(p);playerYaw=.75;cameraYaw=.75;playerPitch=-.16;cameraArmLength=1;workerRoot.rotation.y=playerYaw;camera.position.set(p.x,p.y+2.2,p.z-4.5);camera.setTarget(new BABYLON.Vector3(p.x,p.y+1.25,p.z));}else{camera.position.set(center.x,min.y+2.2,center.z-depth*.12-4.5);camera.setTarget(new BABYLON.Vector3(center.x,min.y+1.25,center.z));}}
  let workerRoot=null,workerAnimationGroups=[];
  async function loadConstructionWorker(){
   status.textContent='Building loaded · loading construction worker…';
@@ -55,15 +55,83 @@
 
  function setLocomotion(kind){if(!workerAnimationGroups.length)return;const patterns={idle:/idle|stand/i,walk:/walk|walking/i,run:/run|sprint|jog/i};let next=workerAnimationGroups.find(g=>patterns[kind].test(g.name));if(!next&&kind!=='idle')next=workerAnimationGroups.find(g=>patterns.walk.test(g.name));if(!next&&kind!=='idle')next=workerAnimationGroups.find(g=>patterns.idle.test(g.name));if(!next)next=workerAnimationGroups[0];if(activeLocomotion===next&&next.isPlaying)return;for(const group of workerAnimationGroups){if(group!==next)group.stop();}next.start(true);next.speedRatio=kind==='run'?1.35:kind==='walk'?1:1;activeLocomotion=next;}
  function initializePlayerController(){if(!workerRoot||!bounds)return;const floorY=bounds.min.y;playerCollider=BABYLON.MeshBuilder.CreateBox('construction-worker-collision-proxy',{width:.56,height:1.8,depth:.56},scene);playerCollider.isVisible=false;playerCollider.visibility=0;playerCollider.isPickable=false;playerCollider.checkCollisions=true;playerCollider.ellipsoid=new BABYLON.Vector3(.28,.9,.28);playerCollider.ellipsoidOffset=new BABYLON.Vector3(0,.9,0);playerCollider.position.copyFrom(workerRoot.position);workerRoot.rotation.y=playerYaw;camera.position.set(workerRoot.position.x,workerRoot.position.y+2.2,workerRoot.position.z-4.5);camera.setTarget(workerRoot.position.add(new BABYLON.Vector3(0,1.25,0)));setLocomotion('idle');
-  window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;pressedKeys.add(e.code);if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();});
+  window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;pressedKeys.add(e.code);if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();});
   window.addEventListener('keyup',e=>pressedKeys.delete(e.code));window.addEventListener('blur',()=>pressedKeys.clear());
   canvas.addEventListener('click',()=>{if(document.pointerLockElement!==canvas&&canvas.requestPointerLock)canvas.requestPointerLock();});
-  document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;playerYaw-=e.movementX*.0022;playerPitch=Math.max(-.55,Math.min(.42,playerPitch-e.movementY*.0018));});
-  scene.onBeforeRenderObservable.add(updatePlayerController);
- }
- function updatePlayerController(){if(!playerCollider||!workerRoot)return;const dt=Math.min(engine.getDeltaTime()/1000,.05);const forward=new BABYLON.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)),right=new BABYLON.Vector3(Math.cos(playerYaw),0,-Math.sin(playerYaw));let ix=(pressedKeys.has('KeyD')||pressedKeys.has('ArrowRight')?1:0)-(pressedKeys.has('KeyA')||pressedKeys.has('ArrowLeft')?1:0)+(touchState?.x||0);let iz=(pressedKeys.has('KeyW')||pressedKeys.has('ArrowUp')?1:0)-(pressedKeys.has('KeyS')||pressedKeys.has('ArrowDown')?1:0)-(touchState?.y||0);let move=right.scale(ix).add(forward.scale(iz));if(move.lengthSquared()>1)move.normalize();const moving=move.lengthSquared()>.015,running=moving&&(pressedKeys.has('ShiftLeft')||pressedKeys.has('ShiftRight'));const speed=running?4.1:2.15;if(moving){playerYaw=Math.atan2(move.x,move.z);workerRoot.rotation.y=playerYaw;}playerVelocityY=Math.max(-12,playerVelocityY-18*dt);const displacement=move.scale(speed*dt);displacement.y=playerVelocityY*dt;const previousPosition=playerCollider.position.clone();playerCollider.moveWithCollisions(displacement);
-  if(moving&&buildingMeshes.length){const candidateX=previousPosition.x+displacement.x,candidateZ=previousPosition.z+displacement.z;const probeOrigin=new BABYLON.Vector3(candidateX,previousPosition.y+stepRise+.08,candidateZ);const probeRay=new BABYLON.Ray(probeOrigin,new BABYLON.Vector3(0,-1,0),stepRise+stepDrop+.16);const floorHit=scene.pickWithRay(probeRay,m=>buildingMeshes.includes(m),false);if(floorHit?.hit&&floorHit.pickedPoint){const normal=floorHit.getNormal(true);const rise=floorHit.pickedPoint.y-previousPosition.y;if((!normal||normal.y>.45)&&rise<=stepRise&&rise>=-stepDrop){playerCollider.position.x=candidateX;playerCollider.position.z=candidateZ;playerCollider.position.y=floorHit.pickedPoint.y;playerVelocityY=0;}}}
-  workerRoot.position.copyFrom(playerCollider.position);setLocomotion(!moving?'idle':running?'run':'walk');const target=workerRoot.position.add(new BABYLON.Vector3(0,1.25,0));const desiredOffset=forward.scale(-4.6).add(new BABYLON.Vector3(0,2.05+playerPitch*1.5,0));const desiredLength=desiredOffset.length();let safeArmLength=1;if(desiredLength>0){const ray=new BABYLON.Ray(target,desiredOffset.scale(1/desiredLength),desiredLength);const obstruction=scene.pickWithRay(ray,m=>m!==playerCollider&&m.isPickable&&m.checkCollisions,false);if(obstruction?.hit&&obstruction.distance>0.35)safeArmLength=Math.max(.18,(obstruction.distance-.35)/desiredLength);}const cameraSmooth=1-Math.exp(-(safeArmLength<cameraArmLength?14:4)*dt);cameraArmLength+=(safeArmLength-cameraArmLength)*cameraSmooth;camera.position.copyFrom(target.add(desiredOffset.scale(cameraArmLength)));camera.setTarget(target);
+  document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;cameraYaw-=e.movementX*.0022;playerPitch=Math.max(-.55,Math.min(.42,playerPitch-e.movementY*.0018));});
+  scene.onBeforeRenderO function updatePlayerController(){
+  if(!playerCollider||!workerRoot)return;
+  const dt=Math.min(engine.getDeltaTime()/1000,.05);
+  const forward=new BABYLON.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
+  const right=new BABYLON.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
+  let ix=(pressedKeys.has('KeyD')||pressedKeys.has('ArrowRight')?1:0)-(pressedKeys.has('KeyA')||pressedKeys.has('ArrowLeft')?1:0)+(touchState?.x||0);
+  let iz=(pressedKeys.has('KeyW')||pressedKeys.has('ArrowUp')?1:0)-(pressedKeys.has('KeyS')||pressedKeys.has('ArrowDown')?1:0)-(touchState?.y||0);
+  let move=right.scale(ix).add(forward.scale(iz));
+  if(move.lengthSquared()>1)move.normalize();
+  const stairUp=pressedKeys.has('KeyQ'),stairDown=pressedKeys.has('KeyE');
+  const stairControl=(stairUp||stairDown)&&!(stairUp&&stairDown);
+  const moving=move.lengthSquared()>.015||stairControl;
+  const running=moving&&(pressedKeys.has('ShiftLeft')||pressedKeys.has('ShiftRight'));
+  const speed=running?4.1:2.15;
+  if(move.lengthSquared()>.015){
+   const desiredYaw=Math.atan2(move.x,move.z);
+   let angle=((desiredYaw-playerYaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+   playerYaw+=angle*(1-Math.exp(-12*dt));
+   workerRoot.rotation.y=playerYaw;
+  }
+  const previousPosition=playerCollider.position.clone();
+  if(stairControl&&buildingMeshes.length){
+   // Q advances onto the next level/tread; E advances onto a lower tread.
+   // The surface probe prevents either key from acting as free vertical flight.
+   const stepDirection=forward;
+   const stepDistance=1.35*dt;
+   const candidate=new BABYLON.Vector3(previousPosition.x+stepDirection.x*stepDistance,previousPosition.y,previousPosition.z+stepDirection.z*stepDistance);
+   const probeOrigin=new BABYLON.Vector3(candidate.x,previousPosition.y+stepRise+.45,candidate.z);
+   const probeRay=new BABYLON.Ray(probeOrigin,new BABYLON.Vector3(0,-1,0),stepRise+stepDrop+1.0);
+   const hit=scene.pickWithRay(probeRay,m=>buildingMeshes.includes(m),false);
+   if(hit?.hit&&hit.pickedPoint){
+    const normal=hit.getNormal(true),rise=hit.pickedPoint.y-previousPosition.y;
+    const validSurface=(!normal||normal.y>.45)&&rise<=stepRise+.2&&rise>=-stepDrop-.2;
+    const correctDirection=stairUp?rise>=-.12:rise<=.12;
+    if(validSurface&&correctDirection){
+     playerCollider.position.set(candidate.x,hit.pickedPoint.y,candidate.z);
+     playerVelocityY=0;
+    }
+   }
+  }else{
+   playerVelocityY=Math.max(-12,playerVelocityY-18*dt);
+   const displacement=move.scale(speed*dt);displacement.y=playerVelocityY*dt;
+   playerCollider.moveWithCollisions(displacement);
+   if(moving&&buildingMeshes.length){
+    const candidateX=previousPosition.x+displacement.x,candidateZ=previousPosition.z+displacement.z;
+    const probeOrigin=new BABYLON.Vector3(candidateX,previousPosition.y+stepRise+.08,candidateZ);
+    const probeRay=new BABYLON.Ray(probeOrigin,new BABYLON.Vector3(0,-1,0),stepRise+stepDrop+.16);
+    const floorHit=scene.pickWithRay(probeRay,m=>buildingMeshes.includes(m),false);
+    if(floorHit?.hit&&floorHit.pickedPoint){
+     const normal=floorHit.getNormal(true),rise=floorHit.pickedPoint.y-previousPosition.y;
+     if((!normal||normal.y>.45)&&rise<=stepRise&&rise>=-stepDrop){
+      playerCollider.position.x=candidateX;playerCollider.position.z=candidateZ;playerCollider.position.y=floorHit.pickedPoint.y;playerVelocityY=0;
+     }
+    }
+   }
+  }
+  workerRoot.position.copyFrom(playerCollider.position);
+  setLocomotion(!moving?'idle':running?'run':'walk');
+  const cameraForward=new BABYLON.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
+  const target=workerRoot.position.add(new BABYLON.Vector3(0,1.25,0));
+  const desiredOffset=cameraForward.scale(-4.6).add(new BABYLON.Vector3(0,2.05+playerPitch*1.5,0));
+  const desiredLength=desiredOffset.length();
+  let safeArmLength=1;
+  if(desiredLength>0){
+   const ray=new BABYLON.Ray(target,desiredOffset.scale(1/desiredLength),desiredLength);
+   const obstruction=scene.pickWithRay(ray,m=>m!==playerCollider&&m.isPickable&&m.checkCollisions,false);
+   if(obstruction?.hit&&obstruction.distance>0.35)safeArmLength=Math.max(.18,(obstruction.distance-.35)/desiredLength);
+  }
+  const cameraSmooth=1-Math.exp(-(safeArmLength<cameraArmLength?14:4)*dt);
+  cameraArmLength+=(safeArmLength-cameraArmLength)*cameraSmooth;
+  camera.position.copyFrom(target.add(desiredOffset.scale(cameraArmLength)));
+  camera.setTarget(target);
+ }aArmLength)));camera.setTarget(target);
  }
  function materialInfo(material){if(!material)return 'Material: none';const p=material,base=p.albedoColor||p.diffuseColor||null,color=base?`rgb(${Math.round(base.r*255)}, ${Math.round(base.g*255)}, ${Math.round(base.b*255)})`:'not available';const maps=['albedoTexture','diffuseTexture','bumpTexture','metallicTexture','ambientTexture'].filter(k=>p[k]).map(k=>k.replace('Texture',''));return `Material: ${p.name||'unnamed'}\nBase color: ${color}\nMetallic: ${p.metallic??'not available'} · Roughness: ${p.roughness??'not available'}\nTexture maps: ${maps.join(', ')||'none'}`;}
  function showInfo(mesh){const material=mesh.material,box=mesh.getBoundingInfo().boundingBox,size=box.maximumWorld.subtract(box.minimumWorld),triangles=mesh.getTotalIndices()?Math.floor(mesh.getTotalIndices()/3):0;const extras=mesh.metadata?.gltf?.extras||mesh.metadata?.extras||null;let extraText='GLB extras: none';if(extras){try{extraText='GLB extras: '+JSON.stringify(extras,null,2)}catch{extraText='GLB extras: available'}}selectionText.textContent=`Component information\nMesh: ${mesh.name||'unnamed'}\nBlender layer/collection: not included in this GLB\n${materialInfo(material)}\nGeometry: ${mesh.getTotalVertices()} vertices · ${triangles} triangles\nWorld dimensions: ${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} model units\n${extraText}`;selection.style.display='block';}
@@ -77,7 +145,7 @@
  // Stair assistance is handled by the worker collision proxy in updatePlayerController.
  // Touch joystick movement uses the same camera movement vector, so mesh collisions still apply.
  const touchState={x:0,y:0,lookId:null,lastX:0,lastY:0};
- function bindPad(id,kind){const pad=document.getElementById(id),nub=pad.querySelector('.nub');pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);if(kind==='look'){touchState.lookId=e.pointerId;touchState.lastX=e.clientX;touchState.lastY=e.clientY;}else move(e);});function move(e){const r=pad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=r.width*.34,len=Math.hypot(dx,dy),k=len>max?max/len:1;const x=dx*k/max,y=dy*k/max;nub.style.left=`${50+x*34}%`;nub.style.top=`${50+y*34}%`;if(kind==='move'){touchState.x=x;touchState.y=y;}}pad.addEventListener('pointermove',e=>{if(!pad.hasPointerCapture(e.pointerId))return;e.preventDefault();if(kind==='look'){const dx=e.clientX-touchState.lastX,dy=e.clientY-touchState.lastY;touchState.lastX=e.clientX;touchState.lastY=e.clientY;playerYaw-=dx*.006;playerPitch=Math.max(-.55,Math.min(.42,playerPitch-dy*.006));}else move(e);});function end(e){if(pad.hasPointerCapture(e.pointerId))pad.releasePointerCapture(e.pointerId);nub.style.left='50%';nub.style.top='50%';if(kind==='move'){touchState.x=0;touchState.y=0;}else if(touchState.lookId===e.pointerId)touchState.lookId=null;}pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);}
+ function bindPad(id,kind){const pad=document.getElementById(id),nub=pad.querySelector('.nub');pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);if(kind==='look'){touchState.lookId=e.pointerId;touchState.lastX=e.clientX;touchState.lastY=e.clientY;}else move(e);});function move(e){const r=pad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=r.width*.34,len=Math.hypot(dx,dy),k=len>max?max/len:1;const x=dx*k/max,y=dy*k/max;nub.style.left=`${50+x*34}%`;nub.style.top=`${50+y*34}%`;if(kind==='move'){touchState.x=x;touchState.y=y;}}pad.addEventListener('pointermove',e=>{if(!pad.hasPointerCapture(e.pointerId))return;e.preventDefault();if(kind==='look'){const dx=e.clientX-touchState.lastX,dy=e.clientY-touchState.lastY;touchState.lastX=e.clientX;touchState.lastY=e.clientY;cameraYaw-=dx*.006;playerPitch=Math.max(-.55,Math.min(.42,playerPitch-dy*.006));}else move(e);});function end(e){if(pad.hasPointerCapture(e.pointerId))pad.releasePointerCapture(e.pointerId);nub.style.left='50%';nub.style.top='50%';if(kind==='move'){touchState.x=0;touchState.y=0;}else if(touchState.lookId===e.pointerId)touchState.lookId=null;}pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);}
  bindPad('movePad','move');bindPad('lookPad','look');
  // Touch joystick state is consumed by the shared third-person player controller.
  document.getElementById('reset').onclick=reset;document.getElementById('selectionClose').onclick=()=>selection.style.display='none';
