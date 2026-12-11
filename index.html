@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Building D_Revised | Babylon.js Walkthrough</title>
+<style>
+:root{color-scheme:dark;font:14px/1.45 system-ui,sans-serif;color:#eef3f8;background:#111820}*{box-sizing:border-box}html,body,#view{width:100%;height:100%;margin:0}body{overflow:hidden}#view{display:block;touch-action:none;outline:0}.panel{position:fixed;top:16px;left:16px;width:min(360px,calc(100vw - 32px));padding:15px 17px;border:1px solid #ffffff25;border-radius:12px;background:#101820e8;box-shadow:0 10px 36px #0006}h1{font-size:16px;margin:0 0 7px}.status{color:#a8d4ff}.hint{font-size:12px;color:#c5ced8;margin-top:8px}button{margin-top:10px;padding:7px 10px;color:white;background:#284866;border:1px solid #ffffff24;border-radius:7px;cursor:pointer}#selection{display:none;position:fixed;right:16px;top:16px;max-width:300px;padding:12px 14px;border-radius:10px;background:#101820e8;overflow-wrap:anywhere}
+</style>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+</head>
+<body>
+<canvas id="view" aria-label="Building D_Revised 3D walkthrough"></canvas>
+<section class="panel"><h1>Building D_Revised walkthrough</h1><div id="status" class="status">Loading building-d-revised.glb…</div><div class="hint">Click the view to capture the mouse. Walk with W A S D or arrow keys; look with the mouse. Press Esc to release the mouse.</div><button id="reset" type="button">Reset view</button></section>
+<div id="selection"></div>
+<script>
+(async()=>{
+ const canvas=document.getElementById('view'),status=document.getElementById('status'),selection=document.getElementById('selection');
+ const engine=new BABYLON.Engine(canvas,true,{stencil:true,adaptToDeviceRatio:true});
+ const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.055,.075,.095,1);scene.collisionsEnabled=true;scene.gravity=new BABYLON.Vector3(0,-.25,0);
+ const camera=new BABYLON.UniversalCamera('walk-camera',new BABYLON.Vector3(0,1.65,0),scene);camera.attachControl(canvas,true);camera.speed=.24;camera.angularSensibility=2800;camera.inertia=.72;camera.applyGravity=true;camera.checkCollisions=true;camera.ellipsoid=new BABYLON.Vector3(.28,.82,.28);camera.keysUp=[87,38];camera.keysDown=[83,40];camera.keysLeft=[65,37];camera.keysRight=[68,39];scene.activeCamera=camera;
+ const hemi=new BABYLON.HemisphericLight('ambient',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.15;
+ const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.4),scene);sun.position=new BABYLON.Vector3(25,40,-25);sun.intensity=1.1;
+ const ground=BABYLON.MeshBuilder.CreateGround('walk-ground',{width:1000,height:1000},scene);ground.isVisible=false;ground.checkCollisions=true;
+ let bounds=null;
+ function reset(){if(!bounds)return;const {min,max}=bounds,center=min.add(max).scale(.5),height=max.y-min.y,depth=max.z-min.z;camera.position.set(center.x,min.y+Math.min(1.7,Math.max(.9,height*.28)),center.z-depth*.12);camera.setTarget(new BABYLON.Vector3(center.x,min.y+Math.min(1.7,Math.max(.9,height*.28)),center.z+Math.max(2,depth*.12)));}
+ try{
+  const result=await BABYLON.SceneLoader.ImportMeshAsync(null,'./','building-d-revised.glb',scene);
+  const meshes=result.meshes.filter(m=>m.getTotalVertices&&m.getTotalVertices()>0);
+  for(const mesh of meshes){mesh.checkCollisions=true;mesh.isPickable=true;}
+  scene.executeWhenReady(()=>{const min=new BABYLON.Vector3(Infinity,Infinity,Infinity),max=new BABYLON.Vector3(-Infinity,-Infinity,-Infinity);for(const mesh of meshes){mesh.computeWorldMatrix(true);const box=mesh.getBoundingInfo().boundingBox;min.minimizeInPlace(box.minimumWorld);max.maximizeInPlace(box.maximumWorld);}bounds={min,max};ground.position.set((min.x+max.x)/2,min.y-.08,(min.z+max.z)/2);ground.scaling.set(Math.max(1,max.x-min.x+3),1,Math.max(1,max.z-min.z+3));reset();status.textContent=`Building loaded · ${meshes.length} meshes · ${(max.y-min.y).toFixed(1)} model units high`;});
+  scene.onPointerObservable.add(({type,pickInfo})=>{if(type!==BABYLON.PointerEventTypes.POINTERPICK||!pickInfo?.hit||!pickInfo.pickedMesh)return;selection.textContent=`Selected: ${pickInfo.pickedMesh.name||'mesh'}`;selection.style.display='block';});
+ }catch(e){status.textContent='Could not load building-d-revised.glb: '+e.message;console.error(e);}
+ document.getElementById('reset').onclick=reset;
+ engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
+})().catch(e=>{document.getElementById('status').textContent='Viewer startup failed: '+e.message;console.error(e)});
+</script>
+</body>
+</html>
