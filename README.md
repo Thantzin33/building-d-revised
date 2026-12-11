@@ -2,6 +2,18 @@
 
 A Babylon.js first-person walkthrough for `building-d-revised.glb`.
 
+## Controls
+
+- Desktop: click the view, walk with W A S D or the arrow keys, look with the mouse, and press Esc to release the mouse.
+- Mobile: use the left touch pad to walk and the right touch pad to look.
+- Click a visible component to inspect its mesh, material, geometry, dimensions, and available GLB extras.
+
+The viewer uses exported geometry for wall and floor collisions. Stair treads are identified from their exported material and use automatic step-up/step-down support. Check the exported stair mesh on the target device; unusually steep, disconnected, or non-walkable geometry may need simplified collision shapes in Blender.
+
+## Component data
+
+The GLB includes mesh and material data, but does not include Blender layer/collection names. The component panel states this and displays the available material and geometry attributes.
+
 ## Run locally
 
 Open this folder in a terminal and start a local static server:
@@ -10,14 +22,4 @@ Open this folder in a terminal and start a local static server:
 py -m http.server 8000
 ```
 
-Open `http://localhost:8000`. Browsers generally block GLB loading from a `file://` URL.
-
-Click the view to capture the mouse. Use W A S D or the arrow keys to walk, and the mouse to look. Press Esc to release the mouse. Click a mesh to show its exported mesh name. Use Reset view to return to the starting point.
-
-## Model notes
-
-The supplied file is a GLB 2.0 model with one primary mesh, 11 materials, and one texture. The walkthrough enables mesh collisions and uses the exported geometry. Confirm movement around doors, interior walls, and stairs in the browser; complex architectural models may need simplified collision meshes for smoother movement.
-
-## GitHub Pages
-
-Place `index.html` and `building-d-revised.glb` at the repository root and enable GitHub Pages for the `main` branch and root folder. Babylon.js is loaded from its CDN, so the page needs internet access.
+Open `http://localhost:8000`. Browsers generally block GLB loading from a `file://` URL. Babylon.js is loaded from its CDN, so the page needs internet access.
