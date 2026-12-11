@@ -4,15 +4,15 @@ A Babylon.js third-person construction-worker walkthrough for `building-d-revise
 
 ## Controls
 
-- Desktop: click the view, walk with W A S D or the arrow keys, hold Shift to run, look with the mouse, and press Esc to release the mouse.
+- Desktop: click the view, walk with W A S D or the arrow keys, hold Shift to run, press Q to climb and E to descend stairs, look with the mouse, and press Esc to release the mouse.
 - Mobile: use the left touch pad to walk and the right touch pad to look.
 - Click a visible component to inspect its mesh, material, geometry, dimensions, and available GLB extras.
 
-The viewer uses exported geometry for wall and floor collisions. Stair treads are identified from their exported material and use automatic step-up/step-down support. Check the exported stair mesh on the target device; unusually steep, disconnected, or non-walkable geometry may need simplified collision shapes in Blender.
+The viewer uses exported geometry for wall and floor collisions. Q/E provide a surface-probed stair assist: Q advances onto the same or a higher tread, while E advances onto the same or a lower tread. Check the exported stair mesh on the target device; unusually steep, disconnected, or non-walkable geometry may need simplified collision shapes in Blender.
 
 ## Construction worker third-person controller
 
-The viewer loads `construction-worker_ylo51t.glb` as a separate visual character, scaled to approximately 1.79 m. A hidden collision proxy drives the character independently of the camera, while the camera follows behind the worker. Desktop controls are W/A/S/D or arrow keys to move, Shift to run, and mouse movement to look (click the view to capture the mouse; Esc releases it). On mobile, the left pad moves the worker and the right pad controls the view.
+The viewer loads `construction-worker_ylo51t.glb` as a separate visual character, scaled to approximately 1.79 m. A hidden collision proxy drives the character independently of the camera, while the camera follows behind the worker. Desktop controls are W/A/S/D or arrow keys to move, Shift to run, Q to climb and E to descend stairs, and mouse movement to look (click the view to capture the mouse; Esc releases it). On mobile, the left pad moves the worker and the right pad controls the view.
 
 Idle, Walk, and Run/Sprint/Jog animation groups are selected by animation-group name when available. Building meshes remain collision barriers, stair treads retain their ray-based step-up/step-down support, and the worker remains excluded from component picking. The component information panel, mobile pads, and Reset view control are retained.
 
