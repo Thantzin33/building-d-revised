@@ -87,7 +87,9 @@
    // The surface probe prevents either key from acting as free vertical flight.
    const stepDirection=forward;
    const stepDistance=1.35*dt;
-   const candidate=new BABYLON.Vector3(previousPosition.x+stepDirection.x*stepDistance,previousPosition.y,previousPosition.z+stepDirection.z*stepDistance);
+   const stairMove=new BABYLON.Vector3(stepDirection.x*stepDistance,0,stepDirection.z*stepDistance);
+   playerCollider.moveWithCollisions(stairMove);
+   const candidate=playerCollider.position.clone();
    const probeOrigin=new BABYLON.Vector3(candidate.x,previousPosition.y+stepRise+.45,candidate.z);
    const probeRay=new BABYLON.Ray(probeOrigin,new BABYLON.Vector3(0,-1,0),stepRise+stepDrop+1.0);
    const hit=scene.pickWithRay(probeRay,m=>buildingMeshes.includes(m),false);
