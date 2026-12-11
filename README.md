@@ -1,6 +1,6 @@
 # Building D_Revised
 
-A Babylon.js first-person walkthrough for `building-d-revised.glb`.
+A Babylon.js third-person construction-worker walkthrough for `building-d-revised.glb`.
 
 ## Controls
 
