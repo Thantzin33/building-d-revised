@@ -4,18 +4,20 @@ A Babylon.js first-person walkthrough for `building-d-revised.glb`.
 
 ## Controls
 
-- Desktop: click the view, walk with W A S D or the arrow keys, look with the mouse, and press Esc to release the mouse.
+- Desktop: click the view, walk with W A S D or the arrow keys, hold Shift to run, look with the mouse, and press Esc to release the mouse.
 - Mobile: use the left touch pad to walk and the right touch pad to look.
 - Click a visible component to inspect its mesh, material, geometry, dimensions, and available GLB extras.
 
 The viewer uses exported geometry for wall and floor collisions. Stair treads are identified from their exported material and use automatic step-up/step-down support. Check the exported stair mesh on the target device; unusually steep, disconnected, or non-walkable geometry may need simplified collision shapes in Blender.
 
-## Construction worker integration (initial stage)
+## Construction worker third-person controller
 
-The viewer now loads `construction-worker_ylo51t.glb` as a separate, non-colliding and non-pickable scene model after the building finishes loading. The model is uniformly scaled to an initial target height of 1.79 m, positioned near the building bounds centre at the building's lowest Y level, and its Idle animation is started when an Idle animation group is available (otherwise the first available group is started).
+The viewer loads `construction-worker_ylo51t.glb` as a separate visual character, scaled to approximately 1.79 m. A hidden collision proxy drives the character independently of the camera, while the camera follows behind the worker. Desktop controls are W/A/S/D or arrow keys to move, Shift to run, and mouse movement to look (click the view to capture the mouse; Esc releases it). On mobile, the left pad moves the worker and the right pad controls the view.
 
-This is the initial asset-integration stage only. The existing first-person camera and controls remain in place; third-person player movement, follow-camera behavior, and player-based stair/collision handling have not yet been implemented. Verify the worker's visible scale, facing direction, floor placement, and animation playback in the browser before proceeding to the player-controller stage.
+Idle, Walk, and Run/Sprint/Jog animation groups are selected by animation-group name when available. Building meshes remain collision barriers, stair treads retain their ray-based step-up/step-down support, and the worker remains excluded from component picking. The component information panel, mobile pads, and Reset view control are retained.
 
+The collision proxy and camera follow are an initial browser implementation. Validate movement around walls, narrow doorways, landings, and stair transitions on the target building; unusually shaped geometry may require dedicated simplified collision meshes in Blender.
+ 
 ## Component data
 
 The GLB includes mesh and material data, but does not include Blender layer/collection names. The component panel states this and displays the available material and geometry attributes.
