@@ -47,13 +47,14 @@
   workerRoot.position.set(buildingCenterX-((workerMin.x+workerMax.x)*.5)*workerScale,bounds.min.y-workerMin.y*workerScale,buildingCenterZ-((workerMin.z+workerMax.z)*.5)*workerScale);
   for(const mesh of workerResult.meshes){mesh.isPickable=false;mesh.checkCollisions=false;}
   workerAnimationGroups=workerResult.animationGroups||[];
+  for(const group of workerAnimationGroups){group.enableBlending=true;group.blendingSpeed=.045;}
   const idle=workerAnimationGroups.find(group=>/idle/i.test(group.name));
   if(idle)idle.start(true);
   else if(workerAnimationGroups.length)workerAnimationGroups[0].start(true);
   status.textContent='Building loaded · Construction Worker loaded ('+targetHeight.toFixed(2)+' m) · '+workerMeshes.length+' meshes · '+workerAnimationGroups.length+' animation groups';initializePlayerController();
  }
 
- function setLocomotion(kind){if(!workerAnimationGroups.length)return;const patterns={idle:/idle|stand/i,walk:/walk|walking/i,run:/run|sprint|jog/i};let next=workerAnimationGroups.find(g=>patterns[kind].test(g.name));if(!next&&kind!=='idle')next=workerAnimationGroups.find(g=>patterns.walk.test(g.name));if(!next&&kind!=='idle')next=workerAnimationGroups.find(g=>patterns.idle.test(g.name));if(!next)next=workerAnimationGroups[0];if(activeLocomotion===next&&next.isPlaying)return;for(const group of workerAnimationGroups){if(group!==next)group.stop();}next.start(true);next.speedRatio=kind==='run'?1.35:kind==='walk'?1:1;activeLocomotion=next;}
+ function setLocomotion(kind){if(!workerAnimationGroups.length)return;const patterns={idle:/idle|stand/i,walk:/walk|walking/i,run:/run|sprint|jog/i};let next=workerAnimationGroups.find(g=>patterns[kind].test(g.name));if(!next&&kind!=='idle')next=workerAnimationGroups.find(g=>patterns.walk.test(g.name));if(!next&&kind!=='idle')next=workerAnimationGroups.find(g=>patterns.idle.test(g.name));if(!next)next=workerAnimationGroups[0];if(activeLocomotion===next&&next.isPlaying)return;next.enableBlending=true;next.blendingSpeed=.045;next.speedRatio=kind==='run'?1.35:1;next.start(true);for(const group of workerAnimationGroups){if(group!==next&&group.isPlaying)group.stop();}activeLocomotion=next;}
  function initializePlayerController(){if(!workerRoot||!bounds)return;const floorY=bounds.min.y;playerCollider=BABYLON.MeshBuilder.CreateBox('construction-worker-collision-proxy',{width:.56,height:1.8,depth:.56},scene);playerCollider.isVisible=false;playerCollider.visibility=0;playerCollider.isPickable=false;playerCollider.checkCollisions=true;playerCollider.ellipsoid=new BABYLON.Vector3(.28,.9,.28);playerCollider.ellipsoidOffset=new BABYLON.Vector3(0,.9,0);playerCollider.position.copyFrom(workerRoot.position);workerRoot.rotation.y=playerYaw;camera.position.set(workerRoot.position.x,workerRoot.position.y+2.2,workerRoot.position.z-4.5);camera.setTarget(workerRoot.position.add(new BABYLON.Vector3(0,1.25,0)));setLocomotion('idle');
   window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;pressedKeys.add(e.code);if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();});
   window.addEventListener('keyup',e=>pressedKeys.delete(e.code));window.addEventListener('blur',()=>pressedKeys.clear());
@@ -100,21 +101,29 @@
     if(validSurface&&correctDirection){
      playerCollider.position.set(candidate.x,hit.pickedPoint.y,candidate.z);
      playerVelocityY=0;
+    }else{
+     // Do not let Q/E drift through walls or off a landing when no valid tread is found.
+     playerCollider.position.copyFrom(previousPosition);
     }
+   }else{
+    playerCollider.position.copyFrom(previousPosition);
    }
   }else{
    playerVelocityY=Math.max(-12,playerVelocityY-18*dt);
    const displacement=move.scale(speed*dt);displacement.y=playerVelocityY*dt;
    playerCollider.moveWithCollisions(displacement);
    if(moving&&buildingMeshes.length){
-    const candidateX=previousPosition.x+displacement.x,candidateZ=previousPosition.z+displacement.z;
+    // Probe from the collision-resolved position, never from the requested position.
+    // This preserves wall/doorway/corner blocking performed by moveWithCollisions.
+    const resolvedPosition=playerCollider.position.clone();
+    const candidateX=resolvedPosition.x,candidateZ=resolvedPosition.z;
     const probeOrigin=new BABYLON.Vector3(candidateX,previousPosition.y+stepRise+.08,candidateZ);
     const probeRay=new BABYLON.Ray(probeOrigin,new BABYLON.Vector3(0,-1,0),stepRise+stepDrop+.16);
     const floorHit=scene.pickWithRay(probeRay,m=>buildingMeshes.includes(m),false);
     if(floorHit?.hit&&floorHit.pickedPoint){
      const normal=floorHit.getNormal(true),rise=floorHit.pickedPoint.y-previousPosition.y;
      if((!normal||normal.y>.45)&&rise<=stepRise&&rise>=-stepDrop){
-      playerCollider.position.x=candidateX;playerCollider.position.z=candidateZ;playerCollider.position.y=floorHit.pickedPoint.y;playerVelocityY=0;
+      playerCollider.position.y=floorHit.pickedPoint.y;playerVelocityY=0;
      }
     }
    }
