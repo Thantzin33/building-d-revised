@@ -59,7 +59,9 @@
   window.addEventListener('keyup',e=>pressedKeys.delete(e.code));window.addEventListener('blur',()=>pressedKeys.clear());
   canvas.addEventListener('click',()=>{if(document.pointerLockElement!==canvas&&canvas.requestPointerLock)canvas.requestPointerLock();});
   document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;cameraYaw-=e.movementX*.0022;playerPitch=Math.max(-.55,Math.min(.42,playerPitch-e.movementY*.0018));});
-  scene.onBeforeRenderO function updatePlayerController(){
+  scene.onBeforeRenderObservable.add(updatePlayerController);
+ }
+ function updatePlayerController(){
   if(!playerCollider||!workerRoot)return;
   const dt=Math.min(engine.getDeltaTime()/1000,.05);
   const forward=new BABYLON.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
